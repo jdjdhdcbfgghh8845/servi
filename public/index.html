@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>SSH Control Center</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+</head>
+<body>
+
+  <!-- ─── LANGUAGE SELECTION SCREEN ─────────────────────────────────────── -->
+  <div id="lang-screen" class="screen active">
+    <div class="lang-card glass">
+      <div class="logo-wrap">
+        <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
+          <rect width="48" height="48" rx="12" fill="url(#lg1)"/>
+          <path d="M14 24h20M24 14l10 10-10 10" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <defs>
+            <linearGradient id="lg1" x1="0" y1="0" x2="48" y2="48">
+              <stop stop-color="#6366f1"/>
+              <stop offset="1" stop-color="#8b5cf6"/>
+            </linearGradient>
+          </defs>
+        </svg>
+        <span class="logo-text">SSH Control</span>
+      </div>
+      <h1 data-i18n="langTitle">Choose Language</h1>
+      <p data-i18n="langSub">Select your preferred language to continue</p>
+      <div class="lang-buttons">
+        <button class="lang-btn" onclick="setLang('en')">
+          <span class="flag">🇺🇸</span>
+          <span>English</span>
+        </button>
+        <button class="lang-btn" onclick="setLang('ru')">
+          <span class="flag">🇷🇺</span>
+          <span>Русский</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── AGENT SELECTION SCREEN ────────────────────────────────────────── -->
+  <div id="agent-screen" class="screen">
+    <nav class="topbar glass">
+      <div class="topbar-left">
+        <svg width="28" height="28" viewBox="0 0 48 48" fill="none">
+          <rect width="48" height="48" rx="10" fill="url(#lg2)"/>
+          <path d="M14 24h20M24 14l10 10-10 10" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <defs>
+            <linearGradient id="lg2" x1="0" y1="0" x2="48" y2="48">
+              <stop stop-color="#6366f1"/><stop offset="1" stop-color="#8b5cf6"/>
+            </linearGradient>
+          </defs>
+        </svg>
+        <span class="nav-title" data-i18n="appName">SSH Control Center</span>
+      </div>
+      <div class="topbar-right">
+        <div class="conn-indicator" id="conn-dot"></div>
+        <span id="conn-label" data-i18n="connecting">Connecting...</span>
+        <button class="btn-icon" onclick="goLang()" title="Language">🌐</button>
+      </div>
+    </nav>
+
+    <main class="agent-main">
+      <div class="section-header">
+        <div>
+          <h2 data-i18n="selectAgent">Select Agent</h2>
+          <p class="sub" data-i18n="selectAgentSub">Choose one or multiple agents to control via SSH</p>
+        </div>
+        <div class="header-actions">
+          <button class="btn-outline" id="btn-select-all" onclick="toggleSelectAll()">
+            <span data-i18n="selectAll">Select All</span>
+          </button>
+          <button class="btn-primary" id="btn-connect" onclick="goSSH()" disabled>
+            <span data-i18n="connect">Connect →</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="agents-empty" class="empty-state">
+        <div class="pulse-ring"></div>
+        <div class="empty-icon">📡</div>
+        <h3 data-i18n="waitingAgents">Waiting for agents...</h3>
+        <p data-i18n="waitingAgentsSub">Run agent.py on target machines to connect</p>
+      </div>
+
+      <div id="agents-grid" class="agents-grid hidden"></div>
+    </main>
+  </div>
+
+  <!-- ─── SSH TERMINAL SCREEN ───────────────────────────────────────────── -->
+  <div id="ssh-screen" class="screen">
+    <nav class="topbar glass">
+      <div class="topbar-left">
+        <button class="btn-icon" onclick="goAgents()">←</button>
+        <span id="session-label" class="nav-title"></span>
+      </div>
+      <div class="topbar-right">
+        <div class="conn-indicator green"></div>
+        <span data-i18n="session">Session Active</span>
+        <button class="btn-icon" onclick="clearTerminal()" title="Clear">🗑</button>
+      </div>
+    </nav>
+
+    <div class="ssh-layout">
+      <!-- Left: target agents sidebar -->
+      <aside class="ssh-sidebar glass">
+        <div class="sidebar-title" data-i18n="targets">Targets</div>
+        <div id="ssh-targets-list"></div>
+      </aside>
+
+      <!-- Right: terminal area -->
+      <div class="ssh-right">
+        <div id="terminal" class="terminal glass"></div>
+
+        <div class="cmd-area glass">
+          <div class="async-toggle-wrap">
+            <label class="toggle-label">
+              <input type="checkbox" id="async-toggle" />
+              <span class="toggle-track"></span>
+              <span class="toggle-text" data-i18n="asyncMode">Async mode</span>
+            </label>
+            <span class="async-hint" data-i18n="asyncHint">(for launching apps without freezing)</span>
+          </div>
+          <div class="cmd-row">
+            <span class="prompt">$</span>
+            <input
+              type="text"
+              id="cmd-input"
+              class="cmd-input"
+              autocomplete="off"
+              spellcheck="false"
+              data-i18n-placeholder="cmdPlaceholder"
+              placeholder="Enter command..."
+            />
+            <button class="btn-run" id="btn-run" onclick="sendCommand()">
+              <span data-i18n="run">Run</span>
+            </button>
+          </div>
+          <div class="quick-cmds">
+            <span class="quick-label" data-i18n="quick">Quick:</span>
+            <button class="qbtn" onclick="setCmd('whoami')">whoami</button>
+            <button class="qbtn" onclick="setCmd('hostname')">hostname</button>
+            <button class="qbtn" onclick="setCmd('ipconfig')">ipconfig</button>
+            <button class="qbtn" onclick="setCmd('dir')">dir</button>
+            <button class="qbtn" onclick="setCmd('ps')">ps</button>
+            <button class="qbtn" onclick="setCmd('uptime')">uptime</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
